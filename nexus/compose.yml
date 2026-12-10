@@ -1,0 +1,28 @@
+
+services:
+  nexus:
+    image: sonatype/nexus3:latest
+    container_name: nexus
+    restart: unless-stopped
+
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+
+    volumes:
+      - ./nexus-data:/nexus-data
+
+    networks:
+      - jenkins-sonarqube
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/service/rest/v1/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+networks:
+  jenkins-sonarqube:
+    external: true
+    name: jenkins-sonarqube
