@@ -1,0 +1,198 @@
+<main class="cart-page">
+  <div class="cart-layout">
+    <section aria-labelledby="cart-title">
+      <header class="cart-head">
+        <div class="combine">
+          <label for="select-all" class="sr-only">Select all items</label>
+          <input formControlName="selectAll" title="Select all items" id="select-all" type="checkbox" class="check" [checked]="allSelected()" (change)="toggleAll()">
+          <h1 id="cart-title">Your cart</h1>
+        </div>
+        <div class="actions">
+          <button type="button" class="refresh-button" (click)="loadCart()" [disabled]="isLoading()"
+            title="Refresh cart">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>Refresh</span>
+          </button>
+          <button class="clear-cart" type="button" (click)="clear()"
+            [disabled]="items().length === 0 || isClearing() || hasPendingItemUpdates()">
+            <i class="fa-solid fa-trash"></i>
+            {{ isClearing() ? 'Clearing…' : 'Clear cart' }}
+          </button>
+        </div>
+      </header>
+
+      @if (isLoading()) {
+      <p class="cart-state">Loading your cart…</p>
+      } @else if (items().length === 0) {
+      <p class="cart-state">Your cart is empty.</p>
+      }
+
+      <ul class="items">
+        @for (item of items(); track item.productId) {
+        <li class="item">
+          <input title="check" type="checkbox" class="check" [checked]="selectedProductIds().has(item.productId)"
+            (change)="toggleItem(item.productId)" [attr.aria-label]="'Select ' + item.name">
+          <div class="thumb"><img title="product-image" [src]="imageUrl(item)" [alt]="item.name"></div>
+          <div class="info">
+            <h2>{{ item.name }}</h2>
+            <span class="price">{{ item.price * item.quantity }} MAD</span>
+            @if (item.description) { <p class="desc">{{ item.description }}</p> }
+            <span class="unit">{{ item.price }} MAD each</span>
+            <div class="actions">
+              <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" aria-label="Decrease" (click)="decrease(item)"
+                  [disabled]="isClearing() || isUpdating(item.productId)">-</button>
+                <output>{{ item.quantity }}</output>
+                <button type="button" aria-label="Increase" (click)="increase(item)"
+                  [disabled]="isClearing() || isUpdating(item.productId)">+</button>
+              </div>
+              <button title="remove" class="remove" type="button" (click)="remove(item)"
+                [disabled]="isClearing() || isUpdating(item.productId)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
+
+    <aside class="summary" aria-labelledby="sum-title">
+      <h2 id="sum-title">Order summary</h2>
+      <dl class="rows">
+        <div>
+          <dt>Items</dt>
+          <dd>{{ selectedQuantity() }}</dd>
+        </div>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{{ subtotal()}} MAD</dd>
+        </div>
+        <div>
+          <dt>Estimated delivery</dt>
+          <dd>after 5 days</dd>
+        </div>
+        <div>
+          <dt>Payment</dt>
+          <dd class="neg">Cash On Delivery</dd>
+        </div>
+        <div>
+          <dt>Taxes</dt>
+          <dd>0.00 MAD</dd>
+        </div>
+      </dl>
+      <div class="total"><span>Total</span><strong>{{ subtotal() }} MAD</strong></div>
+
+      <button class="btn btn-primary" type="button" [disabled]="selectedItems().length === 0"
+        (click)="startCheckout()">Checkout</button>
+    </aside>
+  </div>
+</main>
+
+
+@if (isCheckoutOpen()) {
+<div class="checkout-overlay" (click)="cancelCheckout()">
+  <section class="checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-title"
+    (click)="$event.stopPropagation()">
+    <header class="checkout-header">
+      <div>
+        <span class="checkout-eyebrow">Secure checkout</span>
+        <h2 id="checkout-title">Complete your order</h2>
+      </div>
+      <button type="button" class="checkout-close" (click)="cancelCheckout()" [disabled]="isPlacingOrder()"
+        aria-label="Close checkout"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+
+    <nav class="stepper-wrapper" aria-label="Checkout progress">
+      <div class="step-item" [class.active]="currentStep() >= 1" [class.current]="currentStep() === 1">
+        <span class="step-number">1</span>
+        <span class="step-label">Address</span>
+      </div>
+      <div class="step-line" [class.active]="currentStep() >= 2"></div>
+      <div class="step-item" [class.active]="currentStep() >= 2" [class.current]="currentStep() === 2">
+        <span class="step-number">2</span>
+        <span class="step-label">Review</span>
+      </div>
+      <div class="step-line" [class.active]="currentStep() >= 3"></div>
+      <div class="step-item" [class.active]="currentStep() >= 3" [class.current]="currentStep() === 3">
+        <span class="step-number">3</span>
+        <span class="step-label">Confirmation</span>
+      </div>
+    </nav>
+
+    <div class="checkout-content">
+      @if (currentStep() === 1) {
+      <div class="checkout-intro">
+        <h3>Where should we deliver?</h3>
+        <p>Select a saved address, or add a new one. Your selected address is used only for this order.</p>
+      </div>
+      <app-address-panel [selectable]="true" [selectedAddressId]="selectedAddress()?.id ?? null"
+        (addressSelected)="chooseAddress($event)" />
+      } @else if (currentStep() === 2) {
+      <div class="checkout-intro">
+        <h3>Review your order</h3>
+        <p>Check your delivery details and selected products before confirming.</p>
+      </div>
+      @if (selectedAddress(); as address) {
+      <section class="review-address" aria-label="Selected delivery address">
+        <div class="review-icon"><i class="fa-solid fa-location-dot"></i></div>
+        <div>
+          <span>Deliver to</span>
+          <strong>{{ address.fullName }}</strong>
+          <p>{{ address.street }}, {{ address.city }}, {{ address.postalCode }}, {{ address.country }}</p>
+          <small>{{ address.phone }}</small>
+        </div>
+      </section>
+      }
+      <section class="review-products" aria-label="Selected products">
+        <h4>Products ({{ selectedQuantity() }})</h4>
+        @for (item of selectedItems(); track item.productId) {
+        <article class="review-product">
+          <img title="Product image" [src]="imageUrl(item)" [alt]="item.name">
+          <div><strong>{{ item.name }}</strong><span>Quantity: {{ item.quantity }}</span></div>
+          <b>{{ item.price * item.quantity }} MAD</b>
+        </article>
+        }
+        <div class="review-total"><span>Order total</span><strong>{{ subtotal() }} MAD</strong></div>
+      </section>
+      } @else {
+      @if (orderPlaced()) {
+      <div class="order-success" role="status">
+        <span class="success-icon"><i class="fa-solid fa-check"></i></span>
+        <h3>Order placed successfully</h3>
+        <p>Your {{ placedOrderCount() === 1 ? 'order is' : 'orders are' }} now being prepared. We’ll use your selected
+          delivery address.</p>
+      </div>
+      } @else {
+      <div class="checkout-intro confirmation-copy">
+        <h3>Ready to place your order?</h3>
+        <p>Payment is cash on delivery. Your order total is <strong>{{ subtotal() }} MAD</strong>.</p>
+      </div>
+      @if (selectedAddress(); as address) {
+      <section class="confirmation-address"><i class="fa-solid fa-location-dot"></i><span>Delivering to <strong>{{
+            address.fullName }}, {{ address.city }}</strong></span></section>
+      }
+      }
+      }
+    </div>
+
+    <footer class="checkout-actions">
+      @if (orderPlaced()) {
+      <button type="button" class="btn btn-primary" (click)="cancelCheckout()">Done</button>
+      } @else if (currentStep() === 1) {
+      <button type="button" class="btn btn-secondary" (click)="cancelCheckout()">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="continueToReview()">Review order <i
+          class="fa-solid fa-arrow-right"></i></button>
+      } @else if (currentStep() === 2) {
+      <button type="button" class="btn btn-secondary" (click)="returnToShipping()">Back</button>
+      <button type="button" class="btn btn-primary" (click)="continueToConfirmation()">Continue <i
+          class="fa-solid fa-arrow-right"></i></button>
+      } @else {
+      <button type="button" class="btn btn-secondary" (click)="currentStep.set(2)"
+        [disabled]="isPlacingOrder()">Back</button>
+      <button type="button" class="btn btn-primary" (click)="placeOrder()" [disabled]="isPlacingOrder()">
+        {{ isPlacingOrder() ? 'Placing order…' : 'Place order' }}
+      </button>
+      }
+    </footer>
+  </section>
+</div>
+}

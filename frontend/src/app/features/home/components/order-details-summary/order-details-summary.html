@@ -1,0 +1,34 @@
+<div class="order-details-grid">
+  <section class="products-card" aria-labelledby="products-title">
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">Order details</span>
+        <h2 id="products-title">Products</h2>
+      </div>
+      <span class="item-count">{{ itemCount() }} items</span>
+    </div>
+    <div class="product-list">
+      @for (item of order.items; track item.productId) {
+      <article class="product-row">
+        <img title="Product image" [src]="productImage(item)" [alt]="item.productName || 'Product image'">
+        <div class="product-info">
+          <h3>{{ item.productName || 'Product' }}</h3>
+          <span>Quantity: {{ item.quantity }}</span>
+          <small>{{ item.price }} MAD each</small>
+        </div>
+        <strong class="product-total">{{ item.price * item.quantity }} MAD</strong>
+      </article>
+      }
+    </div>
+    <div class="order-total"><span>Order total</span><strong>{{ order.totalPrice }} MAD</strong></div>
+  </section>
+
+  <aside class="delivery-card" aria-labelledby="delivery-title">
+    <div class="delivery-icon"><i class="fa-solid fa-location-dot"></i></div>
+    <span class="section-kicker">{{ addressLabel }}</span>
+    <h2 id="delivery-title">{{ order.shippingAddress.fullName }}</h2>
+    <p>{{ order.shippingAddress.street }}<br>{{ order.shippingAddress.city }}, {{
+      order.shippingAddress.postalCode }}<br>{{ order.shippingAddress.country }}</p>
+    <span class="delivery-phone"><i class="fa-solid fa-phone"></i>{{ order.shippingAddress.phone }}</span>
+  </aside>
+</div>

@@ -1,0 +1,78 @@
+<article class="product-card">
+  <div class="product-media">
+    @if (product.imageUrls && product.imageUrls.length > 0) {
+    <div class="p-media-slider">
+      <img class="slider-media" title="Product Image"
+        [src]="getMediaUrl(product.imageUrls[product.currentMediaIndex || 0])" [alt]="product.name" />
+
+      @if (product.imageUrls.length > 1) {
+      <button title="Previous image" type="button" class="slide-arrow prev" (click)="prevMedia()">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      <button title="Next image" type="button" class="slide-arrow next" (click)="nextMedia()">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+
+      <div class="slider-indicators">
+        @for (media of product.imageUrls; track $index) {
+        <span class="dot" [class.active]="(product.currentMediaIndex || 0) === $index"></span>
+        }
+      </div>
+      }
+    </div>
+    } @else {
+    <div class="no-image-wrap">
+      <img class="no-image" src="images/noProductImage.png" alt="No product image available" />
+    </div>
+    }
+
+    @if (editable) {
+    <div class="product-actions">
+      <button type="button" class="three-dot" title="Options" (click)="toggleMenu()">
+        <i class="fa-solid fa-ellipsis-vertical"></i>
+      </button>
+
+      @if (product.isMenuOpen) {
+      <div class="product-menu">
+        <button type="button" class="menu-item" (click)="requestEdit()">
+          <i class="fa-solid fa-pen-to-square"></i> Edit
+        </button>
+        <button type="button" class="menu-item danger" (click)="requestDelete()">
+          <i class="fa-solid fa-trash"></i> Delete
+        </button>
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <div class="product-info">
+    <div class="product-heading">
+      <h3 class="product-name" [title]="product.name">{{ product.name }}</h3>
+      <span class="stock" [class.out]="product.quantity === 0"
+        [class.low]="product.quantity > 0 && product.quantity <= 5">
+        @if (product.quantity === 0) { Out of stock } @else { Stock: {{ product.quantity }} }
+      </span>
+    </div>
+
+    @if (product.category) {
+    <span class="category">{{ product.category }}</span>
+    }
+
+    <p class="product-description" [title]="product.description">
+      {{ product.description || 'No description available.' }}
+    </p>
+
+    <div class="product-footer">
+      <span class="price">{{ product.price }} <small>MAD</small></span>
+
+      @if (showAddToCart && userService.currentUser()?.role !== 'SELLER') {
+      <button type="button" class="add-to-cart" [disabled]="product.quantity === 0"
+        [title]="product.quantity === 0 ? 'Out of stock' : 'Add to Cart'" (click)="addToCart()">
+        <i class="fa-solid fa-cart-plus"></i>
+        <span>{{ product.quantity === 0 ? 'Out of Stock' : 'Add to Cart' }}</span>
+      </button>
+      }
+    </div>
+  </div>
+</article>

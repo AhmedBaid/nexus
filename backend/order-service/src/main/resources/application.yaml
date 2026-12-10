@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: ${ORDER_SERVICE_NAME:order-service}
+  config:
+    import:
+      - optional:file:../../.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 11MB
+  mongodb:
+    uri: ${ORDER_MONGO_URI}
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 1000
+            readTimeout: 2000
+
+server:
+  port: ${ORDER_SERVICE_PORT:8080}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true

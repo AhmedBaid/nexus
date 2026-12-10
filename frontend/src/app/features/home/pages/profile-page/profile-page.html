@@ -1,0 +1,474 @@
+<main class="profile-section" [class.analytics-layout]="isAnalyticsTab()">
+  <section class="profile-card">
+    <div class="profile-card-header">
+      <span class="profile-kicker"><i class="fa-regular fa-id-badge"></i> Account</span>
+      <span class="role-badge">{{ isSeller ? 'Seller account' : 'Client account' }}</span>
+    </div>
+    <div class="avatar-area">
+      <div class="flex items-center justify-center gap-3 mb-6 relative">
+        <div class="relative group flex-shrink-0">
+          <img title="Profile Image" [src]="getAvatarUrl()" [alt]="userService.currentUser()?.name || 'User avatar'"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-4 ring-gray-100 shadow-inner bg-gray-50" />
+          <span
+            class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-gray-200 text-gray-700 text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase">
+            Current
+          </span>
+        </div>
+
+        @if (mediaService.mediaItems().length > 0) {
+        <div class="flex items-center justify-center text-brand-orange px-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none">
+            <path d="M8 10H20L16 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path d="M16 14L4 14L8 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        @if (newAvatarUrl()) {
+        <div class="relative group flex-shrink-0">
+          <button type="button" (click)="onDeleteNewAvatar()"
+            class="absolute -top-2 -right-2 z-10 p-1.5 bg-white rounded-full shadow-md border border-gray-200 text-gray-500 hover:text-red-500 hover:border-red-200 transition-all cursor-pointer"
+            title="Remove new image">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+
+          <img [src]="newAvatarUrl()" alt="New avatar preview"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-4 ring-orange-100 shadow-inner bg-gray-50" />
+          <span
+            class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-brand-orange text-white text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase">
+            New
+          </span>
+        </div>
+        } @else {
+        <div
+          class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-xs text-gray-400 p-2 text-center">
+          Select Image
+        </div>
+        }
+        }
+      </div>
+      @if (media?.invalid && (media?.dirty || media?.touched)) {
+      @if (media?.hasError('invalidMedia')) {
+      <div class="mt-2 text-xs text-red-500 font-medium flex items-center justify-center gap-1.5 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round5" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>Allowed media formats: JPG, JPEG, WEBP for images,and size le 2MB.</span>
+      </div>
+      }
+      }
+    </div>
+
+    <h1>
+      {{ userService.currentUser()?.name }}
+    </h1>
+
+    <p class="profile-role">
+      {{ userService.currentUser()?.role }}
+    </p>
+    <p class="profile-email">
+      {{ userService.currentUser()?.email }}
+    </p>
+
+    <div class="profile-divider"></div>
+    @if (userService.currentUser()?.role === 'SELLER') {
+    <form [formGroup]="createForm" class="w-full">
+      @if (mediaService.mediaItems().length === 0) {
+      <label
+        class="w-full py-2.5 px-4 rounded-xl font-medium text-sm text-white bg-brand-orange hover:bg-brand-orange-hover transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+        <input type="file" accept="image/*" (change)="onUpdateAvatar($event)" class="hidden" />
+        <i class="fa-solid fa-pen"></i>
+        Update Avatar
+      </label>
+      } @else {
+      <button type="submit"
+        class="w-full py-2.5 px-4 rounded-xl font-medium text-sm text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+        (click)="oneSubmit()">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        Save Avatar
+      </button>
+      }
+    </form>
+    }
+  </section>
+
+  <nav class="profile-tabs" aria-label="Profile options" role="tablist">
+    @if (isSeller) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'products'"
+      [class.active]="activeTab() === 'products'" (click)="selectTab('products')">
+      <i class="fa-solid fa-box-open"></i><span>Products</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'order-management'"
+      [class.active]="activeTab() === 'order-management'" (click)="selectTab('order-management')">
+      <i class="fa-solid fa-clipboard-list"></i><span>Order management</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'sales-analytics'"
+      [class.active]="activeTab() === 'sales-analytics'" (click)="selectTab('sales-analytics')">
+      <i class="fa-solid fa-chart-line"></i><span>Sales analytics</span>
+    </button>
+    } @else {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'addresses'"
+      [class.active]="activeTab() === 'addresses'" (click)="selectTab('addresses')">
+      <i class="fa-solid fa-location-dot"></i><span>Addresses</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'order-tracking'"
+      [class.active]="activeTab() === 'order-tracking'" (click)="selectTab('order-tracking')">
+      <i class="fa-solid fa-truck-fast"></i><span>Order tracking</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'customer-analytics'"
+      [class.active]="activeTab() === 'customer-analytics'" (click)="selectTab('customer-analytics')">
+      <i class="fa-solid fa-chart-pie"></i><span>Customer analytics</span>
+    </button>
+    }
+  </nav>
+
+  <div class="profile-workspace" role="tabpanel">
+    @if (isSeller && activeTab() === 'products') {
+    <header class="workspace-heading">
+      <div>
+        <span class="profile-kicker"><i class="fa-solid fa-store"></i> Store catalogue</span>
+        <h2>My products</h2>
+        <p>Manage the products currently listed in your shop.</p>
+      </div>
+    </header>
+    <app-dashboard-page [showTitle]="false" [embedded]="true"></app-dashboard-page>
+    } @else if (!isSeller && activeTab() === 'addresses') {
+    <app-address-panel></app-address-panel>
+    } @else if ((isSeller && activeTab() === 'order-management') || (!isSeller && activeTab() === 'order-tracking')) {
+    <header class="workspace-heading orders-heading">
+      <div>
+        <span class="profile-kicker"><i class="fa-solid" [class.fa-clipboard-list]="isSeller"
+            [class.fa-truck-fast]="!isSeller"></i> Orders</span>
+        <h2>{{ isSeller ? 'Order management' : 'Order tracking' }}</h2>
+        <p>{{ isSeller ? 'Review incoming orders from your customers.' : 'View your purchases and delivery details.' }}
+        </p>
+      </div>
+      <div class="orders-actions">
+        @if (isSeller) {
+        <label class="order-status-filter">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i>
+          <span>Status</span>
+          <select [value]="selectedSellerOrderStatus()" (change)="setSellerOrderStatus($event)">
+            @for (option of sellerOrderStatusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        }
+        <button type="button" class="refresh-orders" (click)="loadOrders()" [disabled]="isLoadingOrders()">
+          <i class="fa-solid fa-rotate-right" [class.spin]="isLoadingOrders()"></i>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    @if (isLoadingOrders()) {
+    <div class="orders-state" role="status"><span class="orders-loader"></span>Loading your orders…</div>
+    } @else if (isSeller && sellerOrders().length === 0 || !isSeller && clientOrderGroups().length === 0) {
+    <div class="orders-state orders-empty">
+      <span class="orders-empty-icon"><i class="fa-solid fa-box-open"></i></span>
+      <h3>No orders yet</h3>
+      <p>{{ isSeller ? 'Orders from customers will appear here.' : 'Your completed purchases will appear here.' }}</p>
+    </div>
+    } @else if (isSeller) {
+    @if (filteredSellerOrders().length === 0) {
+    <div class="orders-state orders-empty">
+      <span class="orders-empty-icon"><i class="fa-solid fa-filter-circle-xmark"></i></span>
+      <h3>No matching orders</h3>
+      <p>There are no orders with the selected status.</p>
+    </div>
+    } @else {
+    <div class="order-list">
+      @for (order of filteredSellerOrders(); track order.id) {
+      <article class="order-card">
+        <div class="order-card-top">
+          <div>
+            <span class="order-reference">Order #{{ order.id.slice(0, 8) }}</span>
+            <span class="order-status">{{ order.status }}</span>
+          </div>
+          <button type="button" class="order-view" title="View order summary" aria-label="View order summary"
+            (click)="viewingOrder.set(order)">
+            <i class="fa-regular fa-eye"></i>
+          </button>
+        </div>
+        <div class="order-summary-grid">
+          <span><i class="fa-solid fa-box"></i>{{ itemCount(order) }} items</span>
+          <strong>{{ order.totalPrice }} MAD</strong>
+        </div>
+        <p class="order-address"><i class="fa-solid fa-location-dot"></i>{{ shippingLine(order.shippingAddress) }}</p>
+        <button type="button" class="order-action order-action-secondary seller-shipping-button"
+          (click)="viewingShippingAddress.set(order.shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
+          address</button>
+        <a class="order-action" [routerLink]="['/order-management', order.id]">Manage order <i
+            class="fa-solid fa-arrow-right"></i></a>
+      </article>
+      }
+    </div>
+    }
+    } @else {
+    <div class="order-groups">
+      @for (group of clientOrderGroups(); track group[0].orderGroupId) {
+      <article class="order-group-card">
+        <header class="order-group-header">
+          <div>
+            <span class="order-reference">Order group #{{ group[0].orderGroupId.slice(0, 8) }}</span>
+            <p>{{ group.length }} {{ group.length === 1 ? 'seller order' : 'seller orders' }} · {{ groupItemCount(group)
+              }} items</p>
+          </div>
+          <strong>{{ groupTotal(group) }} MAD</strong>
+        </header>
+        <div class="sub-orders">
+          @for (order of group; track order.id) {
+          <article class="sub-order">
+            <div>
+              <span>Seller order #{{ order.id.slice(0, 8) }}</span>
+              <small><i class="fa-solid fa-box"></i>{{ itemCount(order) }} items · {{ order.status }}</small>
+            </div>
+            <div class="sub-order-actions">
+              <button type="button" class="order-view" title="View order summary" aria-label="View order summary"
+                (click)="viewingOrder.set(order)"><i class="fa-regular fa-eye"></i></button>
+              <a class="sub-order-track" [routerLink]="['/order-tracking', order.id]">
+                <i class="fa-solid fa-truck-fast"></i>
+                <span>Track order</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </article>
+          }
+        </div>
+        <div class="client-order-actions">
+          <button type="button" class="order-action order-action-secondary"
+            (click)="viewingShippingAddress.set(group[0].shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
+            address</button>
+          <button type="button" class="order-action order-action-secondary"
+            (click)="cancelOrder(group[0].orderGroupId)"><i class="fa-regular fa-circle-xmark"></i> Cancel
+            order</button>
+          <button type="button" class="order-action order-action-secondary" (click)="redoOrder(group)"
+            [disabled]="redoingOrderGroupId() !== null"><i class="fa-solid fa-rotate-right"></i>
+            {{ redoingOrderGroupId() === group[0].orderGroupId ? 'Redoing order…' : 'Redo order' }}</button>
+        </div>
+      </article>
+      }
+    </div>
+    }
+    } @else {
+    @if (isAnalyticsTab()) {
+    <header class="workspace-heading sales-heading">
+      <div>
+        <span class="profile-kicker">
+          <i class="fa-solid" [class.fa-chart-line]="isSeller" [class.fa-chart-pie]="!isSeller"></i>
+          {{ isSeller ? 'Seller overview' : 'Customer overview' }}
+        </span>
+        <h2>{{ analyticsTitle() }}</h2>
+        <p>{{ analyticsDescription() }}</p>
+      </div>
+      <button type="button" class="refresh-orders" (click)="loadActiveAnalytics()" [disabled]="analyticsLoading()">
+        <i class="fa-solid fa-rotate-right" [class.spin]="analyticsLoading()"></i>
+        Refresh
+      </button>
+    </header>
+
+    @if (analyticsLoading()) {
+    <div class="orders-state" role="status"><span class="orders-loader"></span>Loading your analytics…</div>
+    } @else if (analyticsError()) {
+    <div class="orders-state orders-empty" role="alert">
+      <span class="orders-empty-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+      <h3>Analytics unavailable</h3>
+      <p>We couldn’t load your analytics. Please try again.</p>
+      <button type="button" class="refresh-orders" (click)="loadActiveAnalytics()">Try again</button>
+    </div>
+    } @else if (!analyticsHasData()) {
+    <div class="orders-state orders-empty">
+      <span class="orders-empty-icon"><i class="fa-solid fa-chart-column"></i></span>
+      <h3>No {{ isSeller ? 'sales' : 'purchase' }} data yet</h3>
+      <p>{{ analyticsEmptyMessage() }}</p>
+    </div>
+    } @else {
+    <div class="sales-summary-grid">
+      @for (card of analyticsSummaryCards(); track card.label) {
+      <article class="sales-summary-card">
+        <span class="sales-summary-icon" [ngClass]="card.iconClass"><i [ngClass]="card.icon"></i></span>
+        <span class="sales-summary-label">{{ card.label }}</span>
+        <strong>{{ card.value | number:card.format }} @if (card.suffix) { <small>{{ card.suffix }}</small> }</strong>
+        <span class="sales-summary-note">{{ card.note }}</span>
+      </article>
+      }
+    </div>
+
+    <div class="sales-analytics-grid">
+      <div class="sales-status-panel" role="region" aria-labelledby="sales-status-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">Order health</span>
+            <h3 id="sales-status-title">Order status distribution</h3>
+          </div>
+          <span class="sales-total-pill">{{ analyticsStatusTotal() }} fulfillment orders</span>
+        </header>
+        <div class="sales-status-list">
+          @for (metric of analyticsStatusDistribution(); track metric.status) {
+          <div class="sales-status-row">
+            <div class="sales-status-meta">
+              <span class="sales-status-name">
+                <span class="sales-status-dot" [class.status-delivered]="metric.status === 'DELIVERED'"
+                  [class.status-pending]="metric.status === 'PENDING'"
+                  [class.status-confirmed]="metric.status === 'CONFIRMED'"
+                  [class.status-processing]="metric.status === 'PROCESSING'"
+                  [class.status-cancelled]="metric.status === 'CANCELLED'"></span>
+                {{ metric.label }}
+              </span>
+              <span class="sales-status-values">
+                <strong>{{ metric.count }}</strong>
+                <span>{{ metric.percentage | number:'1.0-1' }}%</span>
+              </span>
+            </div>
+            <div class="sales-status-track" role="progressbar" [attr.aria-label]="metric.label + ' orders'"
+              [attr.aria-valuenow]="metric.percentage" aria-valuemin="0" aria-valuemax="100">
+              <span class="sales-status-fill" [class.status-delivered]="metric.status === 'DELIVERED'"
+                [class.status-pending]="metric.status === 'PENDING'"
+                [class.status-confirmed]="metric.status === 'CONFIRMED'"
+                [class.status-processing]="metric.status === 'PROCESSING'"
+                [class.status-cancelled]="metric.status === 'CANCELLED'" [style.width.%]="metric.percentage"></span>
+            </div>
+          </div>
+          }
+        </div>
+        <p class="sales-chart-footnote">
+          Each bar shows this status as a share of {{ isSeller ? 'seller' : 'customer fulfillment' }} orders.
+        </p>
+      </div>
+
+      <div class="sales-products-panel" role="region" aria-labelledby="top-products-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">{{ isSeller ? 'Sales performance' : 'Purchase history' }}</span>
+            <h3 id="top-products-title">Top five {{ isSeller ? 'selling' : 'purchased' }} products</h3>
+          </div>
+          <i class="fa-solid fa-arrow-trend-up sales-products-trend" aria-hidden="true"></i>
+        </header>
+        @if (analyticsTopProducts().length === 0) {
+        <p class="sales-products-empty">{{ analyticsProductsEmptyMessage() }}</p>
+        } @else {
+        <ol class="sales-product-list">
+          @for (product of analyticsTopProducts(); track product.productId) {
+          <li class="sales-product-item">
+            <img title="product image" class="sales-product-image" [src]="productImage(product.images)"
+              [alt]="product.productName" />
+            <span class="sales-product-info">
+              <strong>{{ product.productName || 'Product' }}</strong>
+              <small>{{ product.quantity }} {{ product.quantityLabel }}</small>
+            </span>
+            <strong class="sales-product-revenue">{{ product.amount | number:'1.2-2' }}
+              <small>MAD</small></strong>
+          </li>
+          }
+        </ol>
+        }
+
+      </div>
+
+      <div class="sales-products-panel" role="region" aria-labelledby="top-categories-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">{{ isSeller ? 'Sales mix' : 'Purchase preferences' }}</span>
+            <h3 id="top-categories-title">
+              Top five {{ isSeller ? 'selling' : 'favorite' }} categories
+            </h3>
+          </div>
+          <i class="fa-solid fa-layer-group sales-products-trend" aria-hidden="true"></i>
+        </header>
+        @if (analyticsTopCategories().length === 0) {
+        <p class="sales-products-empty">{{ analyticsCategoriesEmptyMessage() }}</p>
+        } @else {
+        <ol class="sales-product-list">
+          @for (category of analyticsTopCategories(); track category; let index = $index) {
+          <li class="sales-product-item">
+            <span class="sales-product-info"><strong>{{ index + 1 }}. {{ category }}</strong></span>
+          </li>
+          }
+        </ol>
+        }
+      </div>
+    </div>
+    }
+    } @else {
+    <div class="in-progress">
+      <div class="progress-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+      <span class="progress-label">In progress</span>
+      <h2>{{ activeTab() === 'order-management' ? 'Order management' : activeTab() === 'sales-analytics' ? 'Sales
+        analytics' : activeTab() === 'order-tracking' ? 'Order tracking' : 'Customer analytics' }}</h2>
+      <p>We’re building this area to give you a clearer view of your account activity. Please check back soon.</p>
+    </div>
+    }
+    }
+  </div>
+</main>
+
+@if (viewingOrder(); as order) {
+<div class="order-dialog-overlay" (click)="viewingOrder.set(null)">
+  <section class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="order-summary-title"
+    (click)="$event.stopPropagation()">
+    <button type="button" class="order-dialog-close" (click)="viewingOrder.set(null)"
+      aria-label="Close order summary"><i class="fa-solid fa-xmark"></i></button>
+    <span class="profile-kicker"><i class="fa-solid fa-receipt"></i> Order summary</span>
+    <h2 id="order-summary-title">Order #{{ order.id.slice(0, 8) }}</h2>
+    <div class="dialog-order-total"><span>Total price</span><strong>{{ order.totalPrice }} MAD</strong></div>
+    <dl class="order-details">
+      <div>
+        <dt>Items</dt>
+        <dd>{{ itemCount(order) }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>{{ order.status }}</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+}
+
+@if (viewingShippingAddress(); as address) {
+<div class="order-dialog-overlay" (click)="viewingShippingAddress.set(null)">
+  <section class="order-dialog shipping-address-dialog" role="dialog" aria-modal="true"
+    aria-labelledby="shipping-address-title" (click)="$event.stopPropagation()">
+    <button type="button" class="order-dialog-close" (click)="viewingShippingAddress.set(null)"
+      aria-label="Close shipping address details"><i class="fa-solid fa-xmark"></i></button>
+    <div class="shipping-dialog-icon"><i class="fa-solid fa-location-dot"></i></div>
+    <span class="profile-kicker">Delivery address</span>
+    <dl class="shipping-address-details">
+      <div>
+        <dt>FullName</dt>
+        <dd>{{ address.fullName }}</dd>
+      </div>
+      <div>
+        <dt>Street</dt>
+        <dd>{{ address.street }}</dd>
+      </div>
+      <div>
+        <dt>City</dt>
+        <dd>{{ address.city }}</dd>
+      </div>
+      <div>
+        <dt>Postal code</dt>
+        <dd>{{ address.postalCode }}</dd>
+      </div>
+      <div>
+        <dt>Country</dt>
+        <dd>{{ address.country }}</dd>
+      </div>
+      <div>
+        <dt>Phone</dt>
+        <dd class="shipping-phone">{{ address.phone }}</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+}

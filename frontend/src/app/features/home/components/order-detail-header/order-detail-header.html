@@ -1,0 +1,15 @@
+<header class="order-detail-header">
+  <div>
+    <span class="eyebrow"><i [class]="'fa-solid ' + icon"></i> {{ eyebrow }}</span>
+    <h1>Order #{{ order.id.slice(0, 8) }}</h1>
+    <p>Placed {{ order.createdAt ? (order.createdAt | date:'mediumDate') : 'recently' }} ·
+      {{ itemCount() }} {{ itemCount() === 1 ? 'item' : 'items' }}</p>
+  </div>
+  <span class="status-badge" [class.cancelled]="order.status === 'CANCELLED'">
+    @if (showStatusIcon) {
+    <i class="fa-solid" [class.fa-ban]="order.status === 'CANCELLED'"
+      [class.fa-truck]="order.status !== 'CANCELLED'"></i>
+    }
+    {{ statusLabel(order.status) }}
+  </span>
+</header>

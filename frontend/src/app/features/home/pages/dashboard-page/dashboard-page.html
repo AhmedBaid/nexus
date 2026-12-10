@@ -1,0 +1,163 @@
+<section class="product-container" [class.embedded]="embedded">
+  @if (showTitle) {
+  <h2 class="page-title">Product Dashboard</h2>
+  }
+
+  <div class="product-grid">
+    @for (product of products(); track product.id) {
+      <app-product-card
+        [product]="product"
+        [editable]="true"
+        (editRequested)="editProduct($event)"
+        (deleteRequested)="deleteProduct($event)"
+      />
+    }
+  </div>
+</section>
+
+@if (deletingProduct()) {
+<div class="confirm-overlay" (click)="cancelDelete()">
+  <div class="confirm-dialog" (click)="$event.stopPropagation()">
+    <div class="confirm-icon">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <h3 class="confirm-title">Delete Product ?</h3>
+    <p class="confirm-desc">
+      This action cannot be undone. The product and all its media will be permanently removed.
+    </p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-cancel" (click)="cancelDelete()" [disabled]="isDeleting">Cancel</button>
+      <button type="button" class="btn-delete" (click)="executeDelete()" [disabled]="isDeleting">
+        @if (isDeleting) {
+        <span class="btn-spinner"></span>
+        Deleting...
+        } @else {
+        Delete
+        }
+      </button>
+    </div>
+  </div>
+</div>
+}
+@if (editingProduct()) {
+<div class="modal-overlay" (click)="cancelEdit()">
+  <div class="modal-backdrop" (click)="$event.stopPropagation()">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="edit-product-title">
+      <h3 id="edit-product-title">Edit Product</h3>
+
+      <form [formGroup]="editProductForm" (ngSubmit)="onUpdateProduct()">
+
+        <div class="form-group">
+          <label for="name">Name :</label>
+          <input title="Name" type="text" id="name" formControlName="name" class="form-control" />
+          <small class="error-msg" *ngIf="editProductForm.get('name')?.invalid && editProductForm.get('name')?.touched">
+            A product name is required and must be at most 100 characters.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description :</label>
+          <textarea title="Description" id="description" formControlName="description" class="form-control"></textarea>
+          <small class="error-msg"
+            *ngIf="editProductForm.get('description')?.invalid && editProductForm.get('description')?.touched">
+            Description must be at most 2000 characters.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="price">Price :</label>
+          <input title="Price" type="number" id="price" step="0.01" formControlName="price" class="form-control" />
+          <small class="error-msg"
+            *ngIf="editProductForm.get('price')?.invalid && editProductForm.get('price')?.touched">
+            Price must be between $0.01 and $999,999,999.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="quantity">Quantity :</label>
+          <input title="Quantity" type="number" id="quantity" formControlName="quantity" class="form-control" />
+          <small class="error-msg"
+            *ngIf="editProductForm.get('quantity')?.invalid && editProductForm.get('quantity')?.touched">
+            Quantity must be between 0 and 2,147,483,647.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category :</label>
+          <div class="category-options" role="group" aria-label="Select one product category">
+            @for (category of productCategories; track category) {
+            <button type="button" class="category-button"
+              [class.selected]="editProductForm.get('category')?.value === category"
+              [attr.aria-pressed]="editProductForm.get('category')?.value === category"
+              (click)="selectCategory(category)">{{ category }}</button>
+            }
+          </div>
+          <small class="error-msg"
+            *ngIf="editProductForm.get('category')?.invalid && editProductForm.get('category')?.touched">
+            Select one category for this product.
+          </small>
+        </div>
+
+
+
+        <div class="field full media-field">
+          @if (editableMediaUrls().length + newMediaFiles.length < 5) { <label for="avatar">Product Media :<span class="media-count">{{
+              editableMediaUrls().length + newMediaFiles.length }}/5</span></label>
+            <label class="avatar-label" for="avatar">
+              <input multiple title="avatar" accept="image/*" type="file" id="avatar"
+                (change)="onNewMediaSelected($event)">
+              <div class="avatar-circle">
+                <svg viewBox="0 0 24 24">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div class="avatar-text-main"><span>Upload</span> product images</div>
+              <div class="avatar-text-sub">PNG, JPEG, GIF, WEBP · Up to 5 images, 2MB each</div>
+            </label>
+            }
+          <div class="media-edit-grid">
+            @for (url of editableMediaUrls(); track url) {
+            <div class="media-edit-item">
+              <img [src]="getMediaUrl(url)" alt="Current product image" />
+              <button type="button" title="Remove image" (click)="removeExistingMedia(url)"><i
+                  class="fa-solid fa-xmark"></i></button>
+            </div>
+            }
+            @for (preview of newMediaPreviews(); track preview.url; let index = $index) {
+            <div class="media-edit-item">
+              <img [src]="preview.url" alt="New product image preview" />
+              <span class="new-media-badge">New</span>
+              <button type="button" title="Remove image" (click)="removeNewMedia(index)"><i
+                  class="fa-solid fa-xmark"></i></button>
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" (click)="cancelEdit()" [disabled]="isUpdating">Cancel</button>
+          <button type="submit" [disabled]="isUpdating">
+            {{ isUpdating ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+}
+
+@if (isLoading) {
+<div class="loading-spinner">
+  <div class="spinner"></div>
+  <span>Loading products...</span>
+</div>
+}
+
+@if (products().length === 0 && !isLoading) {
+<div class="no-products-message">
+  <p>No products available.</p>
+</div>
+}

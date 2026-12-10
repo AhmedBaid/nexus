@@ -1,0 +1,98 @@
+.tracking-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 2rem .25rem .15rem;
+  margin: 0;
+  list-style: none;
+}
+
+.tracking-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.step-marker {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle, var(--border-color));
+  border-radius: 50%;
+}
+
+.step-copy {
+  display: grid;
+  gap: .28rem;
+  margin-top: .72rem;
+}
+
+.step-copy strong {
+  color: var(--text-primary);
+  font-size: .82rem;
+}
+
+.step-copy span {
+  max-width: 9.2rem;
+  font-size: .73rem;
+  line-height: 1.35;
+}
+
+.step-connector {
+  position: absolute;
+  top: 1.25rem;
+  left: calc(50% + 1.25rem);
+  width: calc(100% - 2.5rem);
+  height: 2px;
+  background: var(--border-subtle, var(--border-color));
+}
+
+.tracking-step.complete .step-marker,
+.tracking-step.current .step-marker {
+  color: #fff;
+  background: var(--brand-orange);
+  border-color: var(--brand-orange);
+}
+
+.tracking-step.complete .step-connector {
+  background: var(--brand-orange);
+}
+
+.tracking-step.current .step-marker {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand-orange) 17%, transparent);
+}
+
+.tracking-step.current .step-copy strong {
+  color: var(--brand-orange);
+}
+
+@media (max-width: 700px) {
+  .tracking-stepper {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1.5rem 0 0;
+  }
+
+  .tracking-step {
+    grid-template-columns: 2.55rem 1fr;
+    justify-items: start;
+    gap: .75rem;
+    text-align: left;
+  }
+
+  .step-copy {
+    margin-top: .05rem;
+  }
+
+  .step-connector {
+    top: 2.55rem;
+    left: 1.25rem;
+    width: 2px;
+    height: calc(100% - 1.55rem);
+  }
+}

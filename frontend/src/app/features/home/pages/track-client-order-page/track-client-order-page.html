@@ -1,0 +1,42 @@
+<main class="tracking-page">
+  <div class="tracking-shell">
+    <a class="back-link" routerLink="/order-tracking">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      Back to all orders
+    </a>
+
+    @if (isLoading()) {
+    <section class="tracking-state" role="status">
+      <span class="loader" aria-hidden="true"></span>
+      <h1>Loading your order</h1>
+      <p>We’re getting the latest delivery details.</p>
+    </section>
+    } @else if (order(); as currentOrder) {
+    <app-order-detail-header
+      [order]="currentOrder"
+      eyebrow="Delivery tracking"
+      icon="fa-truck-fast"
+      [showStatusIcon]="true"
+    />
+
+    @if (isCancelled(currentOrder)) {
+    <section class="cancelled-note" aria-label="Cancelled order status">
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <div><strong>This order was cancelled.</strong><span>Its delivery progress is no longer active.</span></div>
+    </section>
+    } @else {
+    <section class="progress-card" aria-labelledby="progress-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Order progress</span>
+        </div>
+        <span class="progress-status">{{ statusLabel(currentOrder.status) }}</span>
+      </div>
+      <app-order-progress-stepper [status]="currentOrder.status" [stages]="stages" />
+    </section>
+    }
+
+    <app-order-details-summary [order]="currentOrder" addressLabel="Delivery address" />
+    }
+  </div>
+</main>

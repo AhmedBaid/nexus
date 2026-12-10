@@ -1,0 +1,1 @@
+docker run --net=host -it -e NGROK_AUTHTOKEN=auth_token ngrok/ngrok:latest http 7070

@@ -1,0 +1,12 @@
+<ol class="tracking-stepper">
+  @for (stage of stages; track stage.status; let last = $last) {
+  <li class="tracking-step" [class.complete]="isComplete(stage)" [class.current]="isCurrent(stage)">
+    <span class="step-marker"><i [class]="'fa-solid ' + stage.icon"></i></span>
+    <div class="step-copy">
+      <strong>{{ stage.label }}</strong>
+      <span>{{ stage.description }}</span>
+    </div>
+    @if (!last) { <span class="step-connector" aria-hidden="true"></span> }
+  </li>
+  }
+</ol>

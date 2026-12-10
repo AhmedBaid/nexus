@@ -1,0 +1,23 @@
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    ports:
+      - "9999:9000"
+    restart: always
+    networks:
+      - jenkins-sonarqube
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+
+networks:
+  jenkins-sonarqube:
+    external: true
+    name: jenkins-sonarqube

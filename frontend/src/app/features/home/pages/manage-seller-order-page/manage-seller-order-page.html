@@ -1,0 +1,58 @@
+<main class="management-page">
+  <div class="management-shell">
+    <a class="back-link" routerLink="/order-management">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      Back to all orders
+    </a>
+
+    @if (isLoading()) {
+    <section class="management-state" role="status">
+      <span class="loader" aria-hidden="true"></span>
+      <h1>Loading order</h1>
+      <p>We’re getting the latest order details.</p>
+    </section>
+    } @else if (order(); as currentOrder) {
+    <app-order-detail-header [order]="currentOrder" eyebrow="Seller order" icon="fa-clipboard-list" />
+    
+    @if (nextActionLabel(currentOrder.status); as actionLabel) {
+    <section class="status-action">
+      <div>
+        <span class="section-kicker">Next step</span>
+        <p>Update the customer’s order progress when you’re ready.</p>
+      </div>
+      <button type="button" class="advance-button" (click)="advanceStatus(currentOrder)" [disabled]="isUpdating()">
+        @if (isUpdating()) {
+        <span class="button-loader" aria-hidden="true"></span> Updating…
+        } @else {
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> {{ actionLabel }}
+        }
+      </button>
+    </section>
+    } @else if (currentOrder.status === 'CANCELLED') {
+    <p class="complete-note"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      This cancelled order cannot be updated.</p>
+    } @else {
+    <p class="complete-note"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+      This order has reached its final status.</p>
+    }
+
+    <section class="progress-card" aria-labelledby="progress-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Order progress</span>
+          <h2 id="progress-title">Status timeline</h2>
+        </div>
+        <span class="progress-status">{{ statusLabel(currentOrder.status) }}</span>
+      </div>
+      @if (currentOrder.status === 'CANCELLED') {
+      <p class="cancelled-note"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+        This order was cancelled and its progress is no longer active.</p>
+      } @else {
+      <app-order-progress-stepper [status]="currentOrder.status" [stages]="stages" />
+      }
+    </section>
+
+    <app-order-details-summary [order]="currentOrder" addressLabel="Customer delivery address" />
+    }
+  </div>
+</main>

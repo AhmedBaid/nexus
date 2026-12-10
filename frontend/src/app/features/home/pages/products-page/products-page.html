@@ -1,0 +1,133 @@
+<section class="product-container">
+  <form class="filter-panel" (ngSubmit)="applyFilters()">
+    <div class="search-row">
+      <label class="visually-hidden" for="product-search">Search products by name</label>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m16 16 4.5 4.5"></path>
+        </svg>
+        <input
+          id="product-search"
+          name="nameQuery"
+          type="search"
+          placeholder="Search products by name..."
+          [(ngModel)]="nameQuery"
+        />
+      </div>
+      <button class="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
+      <button class="reset-button" type="button" (click)="clearFilters()">Reset</button>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <div class="filter-row">
+      <div class="category-filter">
+        <p class="filter-label">Category</p>
+        <div class="category-chips" role="group" aria-label="Filter by product category">
+          <button
+            type="button"
+            class="category-chip"
+            [class.selected]="selectedCategory === ''"
+            [attr.aria-pressed]="selectedCategory === ''"
+            (click)="selectedCategory = ''"
+          >All</button>
+          @for (category of productCategories; track category) {
+            <button
+              type="button"
+              class="category-chip"
+              [class.selected]="selectedCategory === category"
+              [attr.aria-pressed]="selectedCategory === category"
+              (click)="selectedCategory = category"
+            >{{ category }}</button>
+          }
+        </div>
+      </div>
+
+      <fieldset class="price-filter">
+        <legend>Price range <span>(MAD)</span></legend>
+        <div class="price-values">
+          <span>{{ minPrice | number: '1.0-0' }}</span>
+          <span>{{ maxPrice === priceSliderMax ? 'Any' : (maxPrice | number: '1.0-0') }}</span>
+        </div>
+        <label class="visually-hidden" for="minimum-price">Minimum price</label>
+        <input
+          id="minimum-price"
+          class="price-slider"
+          type="range"
+          min="0"
+          [max]="priceSliderMax"
+          step="100"
+          [value]="minPrice"
+          (input)="updateMinPrice($event)"
+        />
+        <label class="visually-hidden" for="maximum-price">Maximum price</label>
+        <input
+          id="maximum-price"
+          class="price-slider"
+          type="range"
+          min="0"
+          [max]="priceSliderMax"
+          step="100"
+          [value]="maxPrice"
+          (input)="updateMaxPrice($event)"
+        />
+      </fieldset>
+    </div>
+  </form>
+
+  <div class="results-toolbar">
+    <div class="results-title">
+      <p class="eyebrow">SHOP THE COLLECTION</p>
+      <h2>All products</h2>
+      <p class="result-count">
+        @if (pageMetadata; as page) {
+          {{ page.totalElements }} products to explore
+        } @else {
+          Discover something new
+        }
+      </p>
+    </div>
+
+    <div class="sort-control">
+      <label for="product-sort">Sort by</label>
+      <select
+        id="product-sort"
+        name="sort"
+        [(ngModel)]="sort"
+        (ngModelChange)="applyFilters()"
+      >
+        <option value="createdAt,desc">Newest</option>
+        <option value="price,asc">Price: low to high</option>
+        <option value="price,desc">Price: high to low</option>
+        <option value="name,asc">Name: A to Z</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="product-grid">
+    @for (product of products(); track product.id) {
+      <app-product-card
+        [product]="product"
+        [showAddToCart]="true"
+        (addToCartRequested)="addToCart($event)"
+      />
+    }
+  </div>
+</section>
+
+@if (isLoading) {
+<div class="loading-spinner">
+  <div class="spinner"></div>
+  <span>Finding products for you...</span>
+</div>
+}
+
+@if (products().length === 0 && !isLoading) {
+<div class="no-posts-message">
+  <div class="empty-icon" aria-hidden="true">⌕</div>
+  <h3>No products available.</h3>
+  <p>Try a different search or reset your filters.</p>
+  <button type="button" class="reset-button" (click)="clearFilters()">Reset filters</button>
+</div>
+}

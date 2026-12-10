@@ -1,0 +1,25 @@
+services:
+  jenkins:
+    user: root
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: buy01-jenkins:local
+    container_name: jenkins
+    restart: always
+    ports:
+      - "7070:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_high_performance_data:/var/jenkins_home
+      # - /run/user/68486/podman/podman.sock:/var/run/docker.sock
+      - /run/user/68486/docker.sock:/var/run/docker.sock
+    networks:
+      - jenkins-sonarqube
+volumes:
+  jenkins_high_performance_data:
+
+networks:
+  jenkins-sonarqube:
+    external: true
+    name: jenkins-sonarqube
