@@ -1,5 +1,5 @@
 
-.PHONY: jenkins password clean-c down-jenkins app down-app test test-frontend test-backend sonarqube run-dev e2e nexus
+.PHONY: jenkins password clean-c down-jenkins app down-app test test-frontend test-backend sonarqube run-dev e2e nexus nexus-pwd
 
 # Build and start Jenkins
 jenkins:
@@ -54,3 +54,6 @@ e2e:
 
 nexus:
 	cd nexus && docker compose up -d
+
+nexus-pwd:
+	docker exec nexus cat /nexus-data/admin.password
