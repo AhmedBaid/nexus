@@ -142,7 +142,62 @@ pipeline {
                 }
             }
         }
-        // 3. Run tests and generate coverage reports for backend and frontend
+
+        // 3. Configure Maven and Nexus credentials
+        stage('Configure Nexus') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-maven-deployer',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASSWORD'
+                    )
+                ]) {
+                    writeFile file: 'settings-nexus.xml', text: """\
+                        <settings>
+                            <servers>
+                                <server>
+                                    <id>nexus-releases</id>
+                                    <username>${env.NEXUS_USER}</username>
+                                    <password>${env.NEXUS_PASSWORD}</password>
+                                </server>
+                                <server>
+                                    <id>nexus-snapshots</id>
+                                    <username>${env.NEXUS_USER}</username>
+                                    <password>${env.NEXUS_PASSWORD}</password>
+                                </server>
+                            </servers>
+                            <mirrors>
+                                <mirror>
+                                    <id>nexus-public</id>
+                                    <mirrorOf>*</mirrorOf>
+                                    <url>http://nexus:8081/repository/maven-public/</url>
+                                </mirror>
+                            </mirrors>
+                        </settings>
+                        """
+                    sh 'chmod 600 "$WORKSPACE/settings-nexus.xml"'
+                }
+            }
+        }
+
+        // 4. Build every backend service and the frontend
+        stage('Build') {
+            steps {
+                sh '''
+                    echo "Building backend services ...."
+                    for service in $BACKEND_SERVICES; do
+                        echo "Building $service"
+                        IMAGE_TAG=ci-${BUILD_NUMBER} \
+                            docker compose build "$service"
+                    done
+                    echo "Building frontend..."
+                    IMAGE_TAG=ci-${BUILD_NUMBER} \
+                        docker compose build "$FRONTEND_SERVICE"
+                '''
+            }
+        }
+        // 5. Run tests and generate coverage reports for backend and frontend
         stage('Tests') {
             steps {
                 sh '''
@@ -171,24 +226,7 @@ pipeline {
             }
         }
 
-        // 4. Build every backend service and the frontend
-        stage('Build') {
-            steps {
-                sh '''
-                    echo "Building backend services ...."
-                    for service in $BACKEND_SERVICES; do
-                        echo "Building $service"
-                        IMAGE_TAG=ci-${BUILD_NUMBER} \
-                            docker compose build "$service"
-                    done
-                    echo "Building frontend..."
-                    IMAGE_TAG=ci-${BUILD_NUMBER} \
-                        docker compose build "$FRONTEND_SERVICE"
-                '''
-            }
-        }
-
-        // 5. SonarQube
+        // 6. SonarQube
         stage('SonarQube') {
             steps {
                 script {
@@ -261,62 +299,49 @@ pipeline {
             }
         }
 
-        // 6. Publish backend applications to Nexus
+        // 7. Publish artifacts to Nexus
         stage('Publish to Nexus') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'nexus-maven-deployer',
-                        usernameVariable: 'NEXUS_USER',
-                        passwordVariable: 'NEXUS_PASSWORD'
-                    )
-                ]) {
-                    writeFile file: 'settings-nexus.xml', text: '''\
-<settings>
-    <servers>
-        <server>
-            <id>nexus-releases</id>
-            <username>${env.NEXUS_USER}</username>
-            <password>${env.NEXUS_PASSWORD}</password>
-        </server>
-        <server>
-            <id>nexus-snapshots</id>
-            <username>${env.NEXUS_USER}</username>
-            <password>${env.NEXUS_PASSWORD}</password>
-        </server>
-    </servers>
-    <mirrors>
-        <mirror>
-            <id>nexus-public</id>
-            <mirrorOf>*</mirrorOf>
-            <url>http://nexus:8081/repository/maven-public/</url>
-        </mirror>
-    </mirrors>
-</settings>
-'''
-                    sh '''
-                        trap 'rm -f "$WORKSPACE/settings-nexus.xml"' EXIT
+            stages {
+                stage('Maven Artifacts') {
+                    steps {
+                        sh '''
+                            trap 'rm -f "$WORKSPACE/settings-nexus.xml"' EXIT
+                            for service in api-gateway user-service order-service; do
+                                service_dir="$WORKSPACE/backend/$service"
+                                echo "Publishing Maven artifacts for $service"
+                                cd "$service_dir"
+                                chmod +x mvnw
+                                ./mvnw -B -s "$WORKSPACE/settings-nexus.xml" -DskipTests deploy
+                            done
+                        '''
+                    }
+                }
 
-                        for service in $BACKEND_SERVICES; do
-                            service_dir="$WORKSPACE/backend/$service"
-                            echo "Publishing $service to Nexus"
-                            case "$service" in
-                                api-gateway|user-service|order-service)
+                stage('Gradle Artifacts') {
+                    steps {
+                        withCredentials([
+                            usernamePassword(
+                                credentialsId: 'nexus-maven-deployer',
+                                usernameVariable: 'NEXUS_USER',
+                                passwordVariable: 'NEXUS_PASSWORD'
+                            )
+                        ]) {
+                            sh '''
+                                for service in discovery-service product-service media-service; do
+                                    service_dir="$WORKSPACE/backend/$service"
+                                    echo "Publishing Gradle artifacts for $service"
                                     cd "$service_dir"
-                                    ./mvnw -B -s "$WORKSPACE/settings-nexus.xml" -DskipTests deploy
-                                    ;;
-                                *)
-                                    cd "$service_dir"
+                                    chmod +x gradlew
                                     ./gradlew --no-daemon publish
-                                    ;;
-                            esac
-                        done
-                    '''
+                                done
+                            '''
+                        }
+                    }
                 }
             }
         }
 
-        // 7. Deploy and wait until containers are healthy
+        // 8. Deploy and wait until containers are healthy
         stage('Deploy & Health Check') {
             steps {
                 script {
@@ -339,7 +364,7 @@ pipeline {
                 '''
             }
         }
-        // 8. end to end tests
+        // 9. end to end tests
         stage('E2E Tests') {
             steps {
                 script {
@@ -434,7 +459,7 @@ pipeline {
                     }
                 }
             }
-            sh 'rm -f .env'
+            sh 'rm -f .env settings-nexus.xml'
             echo "Pipeline result: ${currentBuild.currentResult}"
         }
     }
