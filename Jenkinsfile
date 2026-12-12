@@ -142,24 +142,7 @@ pipeline {
                 }
             }
         }
-
-        // 3. Build every backend service and the frontend
-        stage('Build') {
-            steps {
-                sh '''
-                    echo "Building backend services ...."
-                    for service in $BACKEND_SERVICES; do
-                        echo "Building $service"
-                        IMAGE_TAG=ci-${BUILD_NUMBER} \
-                            docker compose build "$service"
-                    done
-                    echo "Building frontend..."
-                    IMAGE_TAG=ci-${BUILD_NUMBER} \
-                        docker compose build "$FRONTEND_SERVICE"
-                '''
-            }
-        }
-        // 4. Run tests and generate coverage reports for backend and frontend
+        // 3. Run tests and generate coverage reports for backend and frontend
         stage('Tests') {
             steps {
                 sh '''
@@ -184,6 +167,23 @@ pipeline {
                     npm ci
                     npm run test -- --watch=false --coverage
                     echo "All tests and coverage reports generated!"
+                '''
+            }
+        }
+
+        // 4. Build every backend service and the frontend
+        stage('Build') {
+            steps {
+                sh '''
+                    echo "Building backend services ...."
+                    for service in $BACKEND_SERVICES; do
+                        echo "Building $service"
+                        IMAGE_TAG=ci-${BUILD_NUMBER} \
+                            docker compose build "$service"
+                    done
+                    echo "Building frontend..."
+                    IMAGE_TAG=ci-${BUILD_NUMBER} \
+                        docker compose build "$FRONTEND_SERVICE"
                 '''
             }
         }
@@ -261,7 +261,62 @@ pipeline {
             }
         }
 
-        // 6. Deploy and wait until containers are healthy
+        // 6. Publish backend applications to Nexus
+        stage('Publish to Nexus') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-maven-deployer',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASSWORD'
+                    )
+                ]) {
+                    writeFile file: 'settings-nexus.xml', text: '''\
+<settings>
+    <servers>
+        <server>
+            <id>nexus-releases</id>
+            <username>${env.NEXUS_USER}</username>
+            <password>${env.NEXUS_PASSWORD}</password>
+        </server>
+        <server>
+            <id>nexus-snapshots</id>
+            <username>${env.NEXUS_USER}</username>
+            <password>${env.NEXUS_PASSWORD}</password>
+        </server>
+    </servers>
+    <mirrors>
+        <mirror>
+            <id>nexus-public</id>
+            <mirrorOf>*</mirrorOf>
+            <url>http://nexus:8081/repository/maven-public/</url>
+        </mirror>
+    </mirrors>
+</settings>
+'''
+                    sh '''
+                        trap 'rm -f "$WORKSPACE/settings-nexus.xml"' EXIT
+
+                        for service in $BACKEND_SERVICES; do
+                            service_dir="$WORKSPACE/backend/$service"
+                            echo "Publishing $service to Nexus"
+                            case "$service" in
+                                api-gateway|user-service|order-service)
+                                    cd "$service_dir"
+                                    ./mvnw -B -s "$WORKSPACE/settings-nexus.xml" -DskipTests deploy
+                                    ;;
+                                *)
+                                    cd "$service_dir"
+                                    ./gradlew --no-daemon publish
+                                    ;;
+                            esac
+                        done
+                    '''
+                }
+            }
+        }
+
+        // 7. Deploy and wait until containers are healthy
         stage('Deploy & Health Check') {
             steps {
                 script {
@@ -284,7 +339,7 @@ pipeline {
                 '''
             }
         }
-        // 7. end to end tests
+        // 8. end to end tests
         stage('E2E Tests') {
             steps {
                 script {
