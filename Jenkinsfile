@@ -95,9 +95,6 @@ def sendNotification(String status) {
     }
 }
 
-// Extracts a release version from a git tag such as 'v1.0.0' (or '1.0.0').
-// Supports optional 'v' prefix and SemVer prerelease/build metadata
-// (e.g. 'v1.0.0-rc.1', 'v1.0.0+build.5'). Returns null for non-release tags.
 def extractReleaseVersion(String tag) {
     if (!tag) {
         return null
@@ -144,11 +141,7 @@ pipeline {
                 '''
             }
         }
-
-        // 1b. Derive the release version from a git tag such as 'v1.0.0'.
-        //     This version drives artifact coordinates and Docker image tags for
-        //     every service. Regular (non-tag) builds fall back to a snapshot
-        //     artifact version and a 'ci-<build-number>' image tag.
+        // 2. Determinate Version
         stage('Determine Version') {
             steps {
                 script {
