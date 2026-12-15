@@ -445,7 +445,6 @@ pipeline {
                     docker compose up \
                     -d \
                     --no-build \
-                    --remove-orphans \
                     --wait \
                     --wait-timeout 180
 
