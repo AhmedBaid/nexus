@@ -9,7 +9,7 @@
 		<version>4.2.0</version>
 		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.buy-01</groupId>
+	<groupId>com.buy01</groupId>
 	<artifactId>order-service</artifactId>
 	<version>${revision}</version>
 	<name />

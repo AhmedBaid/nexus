@@ -7,7 +7,7 @@ plugins {
     id 'org.sonarqube' version '7.6.0.18749'
 }
 
-group = 'com.buy-01'
+group = 'com.buy01'
 version = findProperty('revision') ?: '0.0.1-SNAPSHOT'
 
 publishing {
@@ -20,6 +20,7 @@ publishing {
 	repositories {
 		maven {
 			name = "nexus"
+			allowInsecureProtocol = true
 			url = uri(
 				version.endsWith("SNAPSHOT")
 					? "http://nexus:8081/repository/maven-snapshots/"
