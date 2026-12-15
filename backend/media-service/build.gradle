@@ -8,7 +8,7 @@ plugins {
 }
 
 group = 'com.buy-01'
-version = '0.0.1'
+version = findProperty('revision') ?: '0.0.1-SNAPSHOT'
 
 publishing {
 	publications {

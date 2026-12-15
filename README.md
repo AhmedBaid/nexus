@@ -157,6 +157,25 @@ The `Jenkinsfile` defines the automated pipeline:
 
 After a successful deployment, the pipeline tags the images `last-successful`. If a failure happens after deployment starts, it attempts to restore those images. The first deployment has no previous release to restore. The pipeline sends success/failure email notifications; configure the Mailer plugin and SMTP in Jenkins for delivery.
 
+### Tag-based releases
+
+Releases are driven by Git tags. Tag a commit with a SemVer tag prefixed by `v` and push it:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The pipeline detects the tag, extracts the version (`1.0.0`), and uses it everywhere for all six backend services and the frontend — it is never hardcoded in the `Jenkinsfile`:
+
+- **Docker images** are built, published to Nexus, and deployed as `buy01/<service>:1.0.0` (and `nexus:8082/buy01/<service>:1.0.0`).
+- **Maven artifacts** (`api-gateway`, `user-service`, `order-service`) are deployed to the `maven-releases` repository at version `1.0.0` via `-Drevision`.
+- **Gradle artifacts** (`discovery-service`, `product-service`, `media-service`) are published to the `maven-releases` repository at version `1.0.0` via `-Prevision`.
+
+Non-tag builds (regular commits and pull requests) publish `0.0.1-SNAPSHOT` artifacts to the snapshot repository and use `ci-<build-number>` Docker image tags, so CI builds never pollute the release repositories.
+
+For tag builds to trigger, enable **Discover tags** on the Jenkins job: in a Multibranch Pipeline, add it under **Branch Sources → Behaviors → Discover tags**. Tag detection prefers Jenkins' `TAG_NAME` environment variable and otherwise falls back to `git describe --tags --exact-match`, so a workspace checked out at a tagged commit is also recognized.
+
 ### SonarQube code quality
 
 SonarQube Community Edition is included in `sonarqube/compose.yml`. It stores its data, extensions, and logs in persistent Docker volumes and shares the `jenkins-sonarqube` network with Jenkins.

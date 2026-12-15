@@ -95,6 +95,20 @@ def sendNotification(String status) {
     }
 }
 
+// Extracts a release version from a git tag such as 'v1.0.0' (or '1.0.0').
+// Supports optional 'v' prefix and SemVer prerelease/build metadata
+// (e.g. 'v1.0.0-rc.1', 'v1.0.0+build.5'). Returns null for non-release tags.
+def extractReleaseVersion(String tag) {
+    if (!tag) {
+        return null
+    }
+    def matcher = (tag.trim() =~ /^v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/)
+    if (matcher.matches()) {
+        return matcher.group(1)
+    }
+    return null
+}
+
 pipeline {
     agent any
 
@@ -113,6 +127,10 @@ pipeline {
         BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway order-service'
         FRONTEND_SERVICE = 'frontend'
         NEXUS_DOCKER_REGISTRY = 'nexus:8082'
+        RELEASE_BUILD = 'false'
+        RELEASE_VERSION = ''
+        IMAGE_TAG = ''
+        ARTIFACT_VERSION = ''
     }
 
     stages {
@@ -124,6 +142,45 @@ pipeline {
                     echo "Current commit:"
                     git log -1 --oneline
                 '''
+            }
+        }
+
+        // 1b. Derive the release version from a git tag such as 'v1.0.0'.
+        //     This version drives artifact coordinates and Docker image tags for
+        //     every service. Regular (non-tag) builds fall back to a snapshot
+        //     artifact version and a 'ci-<build-number>' image tag.
+        stage('Determine Version') {
+            steps {
+                script {
+                    // Make sure tags are available for detection.
+                    sh(script: 'git fetch --tags --force 2>/dev/null || true', returnStatus: true)
+
+                    def tag = env.TAG_NAME?.trim()
+                    if (!tag) {
+                        tag = sh(
+                            returnStdout: true,
+                            script: 'git describe --tags --exact-match 2>/dev/null || true'
+                        ).trim()
+                    }
+
+                    def releaseVersion = extractReleaseVersion(tag)
+                    if (releaseVersion) {
+                        env.RELEASE_BUILD = 'true'
+                        env.RELEASE_VERSION = releaseVersion
+                        env.IMAGE_TAG = releaseVersion
+                        env.ARTIFACT_VERSION = releaseVersion
+                    } else {
+                        env.RELEASE_BUILD = 'false'
+                        env.RELEASE_VERSION = ''
+                        env.IMAGE_TAG = "ci-${BUILD_NUMBER}"
+                        env.ARTIFACT_VERSION = '0.0.1-SNAPSHOT'
+                    }
+
+                    echo "Release build: ${env.RELEASE_BUILD}"
+                    echo "Release version: ${env.RELEASE_VERSION}"
+                    echo "Docker image tag: ${env.IMAGE_TAG}"
+                    echo "Artifact version: ${env.ARTIFACT_VERSION}"
+                }
             }
         }
 
@@ -158,6 +215,11 @@ pipeline {
                         <settings>
                             <servers>
                                 <server>
+                                    <id>nexus-public</id>
+                                    <username>${env.NEXUS_USER}</username>
+                                    <password>${env.NEXUS_PASSWORD}</password>
+                                </server>
+                                <server>
                                     <id>nexus-releases</id>
                                     <username>${env.NEXUS_USER}</username>
                                     <password>${env.NEXUS_PASSWORD}</password>
@@ -189,11 +251,11 @@ pipeline {
                     echo "Building backend services ...."
                     for service in $BACKEND_SERVICES; do
                         echo "Building $service"
-                        IMAGE_TAG=ci-${BUILD_NUMBER} \
+                        IMAGE_TAG="${IMAGE_TAG}" \
                             docker compose build "$service"
                     done
                     echo "Building frontend..."
-                    IMAGE_TAG=ci-${BUILD_NUMBER} \
+                    IMAGE_TAG="${IMAGE_TAG}" \
                         docker compose build "$FRONTEND_SERVICE"
                 '''
             }
@@ -309,10 +371,11 @@ pipeline {
                             trap 'rm -f "$WORKSPACE/settings-nexus.xml"' EXIT
                             for service in api-gateway user-service order-service; do
                                 service_dir="$WORKSPACE/backend/$service"
-                                echo "Publishing Maven artifacts for $service"
+                                echo "Publishing Maven artifacts for $service (version: ${ARTIFACT_VERSION})"
                                 cd "$service_dir"
                                 chmod +x mvnw
-                                ./mvnw -B -s "$WORKSPACE/settings-nexus.xml" -DskipTests deploy
+                                ./mvnw -B -s "$WORKSPACE/settings-nexus.xml" -DskipTests \
+                                    -Drevision="${ARTIFACT_VERSION}" deploy
                             done
                         '''
                     }
@@ -330,10 +393,10 @@ pipeline {
                             sh '''
                                 for service in discovery-service product-service media-service; do
                                     service_dir="$WORKSPACE/backend/$service"
-                                    echo "Publishing Gradle artifacts for $service"
+                                    echo "Publishing Gradle artifacts for $service (version: ${ARTIFACT_VERSION})"
                                     cd "$service_dir"
                                     chmod +x gradlew
-                                    ./gradlew --no-daemon publish
+                                    ./gradlew --no-daemon -Prevision="${ARTIFACT_VERSION}" publish
                                 done
                             '''
                         }
@@ -356,8 +419,8 @@ pipeline {
                         echo "$NEXUS_PASSWORD" | docker login "$NEXUS_DOCKER_REGISTRY" --username "$NEXUS_USER" --password-stdin
 
                         for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
-                            source_image="buy01/${service}:ci-${BUILD_NUMBER}"
-                            nexus_image="${NEXUS_DOCKER_REGISTRY}/buy01/${service}:ci-${BUILD_NUMBER}"
+                            source_image="buy01/${service}:${IMAGE_TAG}"
+                            nexus_image="${NEXUS_DOCKER_REGISTRY}/buy01/${service}:${IMAGE_TAG}"
                             echo "Publishing Docker image for $service"
                             docker tag "$source_image" "$nexus_image"
                             docker push "$nexus_image"
@@ -376,8 +439,8 @@ pipeline {
                 }
                 sh '''
                     test -f .env
-                    echo "Deploying release ci-${BUILD_NUMBER}..."
-                    IMAGE_TAG=ci-${BUILD_NUMBER} \
+                    echo "Deploying release ${IMAGE_TAG}..."
+                    IMAGE_TAG="${IMAGE_TAG}" \
                     docker compose up \
                     -d \
                     --no-build \
@@ -449,7 +512,7 @@ pipeline {
                 # Update Docker images to point to the last-successful tag
                 for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
                     docker image tag \
-                        "buy01/${service}:ci-${BUILD_NUMBER}" \
+                        "buy01/${service}:${IMAGE_TAG}" \
                         "buy01/${service}:last-successful"
                 done
             '''
