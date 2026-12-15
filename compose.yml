@@ -224,7 +224,7 @@ services:
       start_period: 5s
 
   frontend:
-    image: buy01/frontend:ci-${BUILD_NUMBER:-latest}
+    image: buy01/frontend:${IMAGE_TAG:-latest}
     build: ./frontend
     container_name: frontend
     depends_on:

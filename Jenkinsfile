@@ -68,7 +68,7 @@ def rollbackToLastHealthyRelease() {
         script: '''
 
             test -f .env
-            IMAGE_TAG=last-successful
+            IMAGE_TAG=last-successful \
             docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
         '''
     )
