@@ -149,10 +149,11 @@ The Angular dev server is available at `http://localhost:4200` and proxies `/api
 The `Jenkinsfile` defines the automated pipeline:
 
 1. **Checkout and secrets:** checks out the source and retrieves the deployment `.env` from Jenkins Credentials.
-2. **Build:** builds Docker images for the five backend services and the Angular frontend.
+2. **Build:** builds Docker images for the backend services and the Angular frontend.
 3. **Test:** runs the Java service test suites and Angular tests and generates JaCoCo/LCOV coverage reports.
 4. **SonarQube:** analyzes every backend service and the frontend, then stops the pipeline if a Quality Gate fails.
-5. **Deploy and health check:** runs Docker Compose and waits for container health checks.
+5. **Publish to Nexus:** publishes Maven and Gradle artifacts and pushes the versioned Docker images to the Nexus Docker hosted repository.
+6. **Deploy and health check:** runs Docker Compose and waits for container health checks.
 
 After a successful deployment, the pipeline tags the images `last-successful`. If a failure happens after deployment starts, it attempts to restore those images. The first deployment has no previous release to restore. The pipeline sends success/failure email notifications; configure the Mailer plugin and SMTP in Jenkins for delivery.
 
@@ -207,6 +208,8 @@ docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 Complete the setup wizard and install the suggested plugins plus **Pipeline**, **Git**, **GitHub**, **Mailer**, and **SonarQube Scanner**.
 
 Add the deployment environment file in **Manage Jenkins → Credentials** as a **Secret file** credential with ID `buy01-env-file`. The credential should contain the production `.env` values required by `compose.yml`. The pipeline copies this file into its workspace for deployment and removes the workspace copy afterward; keep the credential out of source control.
+
+The pipeline uses the `nexus-maven-deployer` username/password credential for Maven, Gradle, and Docker publishing. In Nexus, create a **Docker (hosted)** repository with the HTTP connector port `8082`, enable the Docker Bearer Token Realm, and grant this credential permission to publish to it. The pipeline pushes tags such as `nexus:8082/buy01/api-gateway:ci-<build-number>`. Because this connector uses HTTP, configure the Docker daemon used by Jenkins to allow `nexus:8082` as an insecure registry.
 
 Create a **Pipeline** job configured to use this repository and `Jenkinsfile` (or a Multibranch Pipeline). The pipeline listens for GitHub push events through the `githubPush()` trigger. It does not poll the repository, so configure a webhook to trigger builds.
 

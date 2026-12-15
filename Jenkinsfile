@@ -112,6 +112,7 @@ pipeline {
         EMAIL_RECIPIENT = 'baidahmed2005@gmail.com'
         BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway order-service'
         FRONTEND_SERVICE = 'frontend'
+        NEXUS_DOCKER_REGISTRY = 'nexus:8082'
     }
 
     stages {
@@ -337,6 +338,31 @@ pipeline {
                             '''
                         }
                     }
+                }
+            }
+        }
+
+        stage('Publish Docker Images') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus-maven-deployer',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        trap 'docker logout "$NEXUS_DOCKER_REGISTRY" >/dev/null 2>&1 || true' EXIT
+                        echo "$NEXUS_PASSWORD" | docker login "$NEXUS_DOCKER_REGISTRY" --username "$NEXUS_USER" --password-stdin
+
+                        for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
+                            source_image="buy01/${service}:ci-${BUILD_NUMBER}"
+                            nexus_image="buy01-nexus/${service}:ci-${BUILD_NUMBER}"
+                            echo "Publishing Docker image for $service"
+                            docker tag "$source_image" "$nexus_image"
+                            docker push "$nexus_image"
+                        done
+                    '''
                 }
             }
         }
