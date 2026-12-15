@@ -104,8 +104,6 @@ def parseTagVersion(String tag) {
         return null
     }
     def version = matcher.group(1)
-    // A tag ending in -SNAPSHOT is a snapshot; anything else (e.g. -RELEASE or a
-    // bare semantic version) is treated as a release.
     def releaseType = version.toUpperCase().endsWith('-SNAPSHOT') ? 'SNAPSHOT' : 'RELEASE'
     return [
         version: version,
