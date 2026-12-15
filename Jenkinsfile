@@ -95,15 +95,24 @@ def sendNotification(String status) {
     }
 }
 
-def extractReleaseVersion(String tag) {
+def parseTagVersion(String tag) {
     if (!tag) {
         return null
     }
     def matcher = (tag.trim() =~ /^v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/)
-    if (matcher.matches()) {
-        return matcher.group(1)
+    if (!matcher.matches()) {
+        return null
     }
-    return null
+    def version = matcher.group(1)
+    // A tag ending in -SNAPSHOT is a snapshot; anything else (e.g. -RELEASE or a
+    // bare semantic version) is treated as a release.
+    def releaseType = version.toUpperCase().endsWith('-SNAPSHOT') ? 'SNAPSHOT' : 'RELEASE'
+    return [
+        version: version,
+        releaseType: releaseType,
+        isSnapshot: releaseType == 'SNAPSHOT',
+        isRelease: releaseType == 'RELEASE'
+    ]
 }
 
 pipeline {
@@ -152,16 +161,26 @@ pipeline {
                         ).trim()
                     }
 
-                    def releaseVersion = extractReleaseVersion(tag)
-                    if (releaseVersion) {
-                        env.IMAGE_TAG = releaseVersion
-                        env.ARTIFACT_VERSION = releaseVersion
+                    def parsed = parseTagVersion(tag)
+                    if (parsed) {
+                        env.IMAGE_TAG = parsed.version
+                        env.ARTIFACT_VERSION = parsed.version
+                        env.RELEASE_TYPE = parsed.releaseType
+                        env.IS_RELEASE = parsed.isRelease.toString()
+                        env.IS_SNAPSHOT = parsed.isSnapshot.toString()
                     } else {
+                        // No matching git tag -> untagged CI build, treated as a snapshot.
                         env.IMAGE_TAG = "ci-${BUILD_NUMBER}"
-                        env.ARTIFACT_VERSION = '0.0.1'
+                        env.ARTIFACT_VERSION = '0.0.1-SNAPSHOT'
+                        env.RELEASE_TYPE = 'SNAPSHOT'
+                        env.IS_RELEASE = 'false'
+                        env.IS_SNAPSHOT = 'true'
                     }
 
-                    echo "Release build: ${releaseVersion != null}"
+                    echo "Tag: ${tag ?: '(none)'}"
+                    echo "Release type: ${env.RELEASE_TYPE}"
+                    echo "Is release: ${env.IS_RELEASE}"
+                    echo "Is snapshot: ${env.IS_SNAPSHOT}"
                     echo "Docker image tag: ${env.IMAGE_TAG}"
                     echo "Artifact version: ${env.ARTIFACT_VERSION}"
                 }
@@ -485,23 +504,27 @@ pipeline {
 
     post {
         success {
-            sh '''
-                echo "Marking this release as last-successful and updating git tag..."
-                CURRENT_COMMIT=$(git rev-parse HEAD)
-                echo "Current successful commit: $CURRENT_COMMIT"
-
-                # Update the git tag to point to this last successful commit
-                git tag -f last-successful-release "$CURRENT_COMMIT"
-
-                # Update Docker images to point to the last-successful tag
-                for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
-                    docker image tag \
-                        "buy01/${service}:${IMAGE_TAG}" \
-                        "buy01/${service}:last-successful"
-                done
-            '''
-
             script {
+                if (env.IS_RELEASE == 'true') {
+                    sh '''
+                        echo "Marking this release as last-successful and updating git tag..."
+                        CURRENT_COMMIT=$(git rev-parse HEAD)
+                        echo "Current successful commit: $CURRENT_COMMIT"
+
+                        # Update the git tag to point to this last successful commit
+                        git tag -f last-successful-release "$CURRENT_COMMIT"
+
+                        # Update Docker images to point to the last-successful tag
+                        for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
+                            docker image tag \
+                                "buy01/${service}:${IMAGE_TAG}" \
+                                "buy01/${service}:last-successful"
+                        done
+                    '''
+                } else {
+                    echo 'Snapshot build succeeded. Skipping last-successful-release tag update.'
+                }
+
                 sendNotification('SUCCESS')
             }
         }
