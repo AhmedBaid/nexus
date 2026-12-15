@@ -124,10 +124,6 @@ pipeline {
         BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway order-service'
         FRONTEND_SERVICE = 'frontend'
         NEXUS_DOCKER_REGISTRY = 'nexus:8082'
-        RELEASE_BUILD = 'false'
-        RELEASE_VERSION = ''
-        IMAGE_TAG = ''
-        ARTIFACT_VERSION = ''
     }
 
     stages {
@@ -158,19 +154,14 @@ pipeline {
 
                     def releaseVersion = extractReleaseVersion(tag)
                     if (releaseVersion) {
-                        env.RELEASE_BUILD = 'true'
-                        env.RELEASE_VERSION = releaseVersion
                         env.IMAGE_TAG = releaseVersion
                         env.ARTIFACT_VERSION = releaseVersion
                     } else {
-                        env.RELEASE_BUILD = 'false'
-                        env.RELEASE_VERSION = ''
                         env.IMAGE_TAG = "ci-${BUILD_NUMBER}"
-                        env.ARTIFACT_VERSION = '0.0.1-SNAPSHOT'
+                        env.ARTIFACT_VERSION = '0.0.1'
                     }
 
-                    echo "Release build: ${env.RELEASE_BUILD}"
-                    echo "Release version: ${env.RELEASE_VERSION}"
+                    echo "Release build: ${releaseVersion != null}"
                     echo "Docker image tag: ${env.IMAGE_TAG}"
                     echo "Artifact version: ${env.ARTIFACT_VERSION}"
                 }
