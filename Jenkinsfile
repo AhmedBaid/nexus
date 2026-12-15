@@ -132,7 +132,7 @@ pipeline {
         EMAIL_RECIPIENT = 'baidahmed2005@gmail.com'
         BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway order-service'
         FRONTEND_SERVICE = 'frontend'
-        NEXUS_DOCKER_REGISTRY = 'nexus:8082'
+        NEXUS_DOCKER_REGISTRY = 'localhost:8082'
     }
 
     stages {
