@@ -357,7 +357,7 @@ pipeline {
 
                         for service in $BACKEND_SERVICES $FRONTEND_SERVICE; do
                             source_image="buy01/${service}:ci-${BUILD_NUMBER}"
-                            nexus_image="buy01-nexus/${service}:ci-${BUILD_NUMBER}"
+                            nexus_image="${NEXUS_DOCKER_REGISTRY}/buy01/${service}:ci-${BUILD_NUMBER}"
                             echo "Publishing Docker image for $service"
                             docker tag "$source_image" "$nexus_image"
                             docker push "$nexus_image"
